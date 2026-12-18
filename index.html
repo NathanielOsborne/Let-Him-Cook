@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cook">
 <title>Let Him Cook</title>
-<meta name="claude:search" content="A dark, ember-lit personal productivity app for creative projects. A live animated flame grows as you finish today's top three tasks, finished tasks burn away and fly into the fire, and a focus timer burns down like a candle. Syncs to a private GitHub repository. Also starts new projects with a guided kickoff, captures notes, logs game playtests on a heat slider and builds AI prompts in a terminal-style panel, like a cosy night-kitchen take on a task manager.">
+<meta name="claude:search" content="A dark, ember-lit personal productivity app for creative projects. A live animated flame grows as you finish today's top three tasks, finished tasks burn away and fly into the fire, and a focus timer burns down like a candle. Keeps a shared brief per project, syncs to a private GitHub repository and keeps marked-up bug screenshots. Also starts new projects with a guided kickoff, captures notes, logs game playtests on a heat slider and builds AI prompts in a terminal-style panel, like a cosy night-kitchen take on a task manager.">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -260,9 +260,11 @@ textarea{min-height:110px;resize:none}
   <div class="lbl">Project</div><div class="chips" id="pr-proj"></div>
   <div class="lbl">Goal</div><div class="chips" id="pr-goal"></div>
   <div class="lbl">Include</div><div id="pr-items"></div>
-  <div style="margin-top:10px"><label class="tog" for="pr-pt">Add recent playtest runs<input type="checkbox" id="pr-pt" checked></label></div>
+  <div style="margin-top:10px"><label class="tog" for="pr-br">Include the full project brief<input type="checkbox" id="pr-br" checked></label></div>
+  <div style="margin-top:8px"><label class="tog" for="pr-pt">Add recent playtest runs<input type="checkbox" id="pr-pt" checked></label></div>
   <h2>Your prompt</h2>
   <div id="term"><div class="bar"><i></i><i></i><i></i><span id="pr-len"></span></div><pre id="pr-out"></pre></div>
+  <div id="prshotw" hidden><div class="lbl">Screenshots to attach</div><div id="prshots"></div><p class="hint" style="text-align:left">Press and hold each one to save or copy it, then add it to your Claude chat with the prompt.</p></div>
   <div class="dual"><button class="btn" id="pr-copy">Copy</button><button class="btn ghost" id="pr-send">Send to desk</button></div>
   <p class="hint">Send to desk queues it in your outbox for Creation Hub.</p>
 </section>
@@ -346,7 +348,7 @@ nav a.bump svg{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
 </style>
 <div id="focus" role="dialog" aria-modal="true" aria-label="Focus session">
   <canvas id="fcv" aria-hidden="true"></canvas>
-  <div class="top"><span>FOCUS</span><button class="ib" id="f-min" aria-label="Minimise"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  <div class="top"><span>FOCUS</span><span style="flex:1"></span><button class="ib" id="f-brief" aria-label="Open brief"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></button><button class="ib" id="f-min" aria-label="Minimise"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
   <h2 id="f-name" class="w">Vauda</h2>
   <p id="f-next"></p>
   <div id="candle"><span id="cslot"></span><span id="wick"></span></div>
@@ -385,6 +387,68 @@ nav a.bump svg{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
 .lit{animation:litup .9s cubic-bezier(.2,.9,.2,1) forwards}
 @keyframes litup{30%{transform:scale(1.05)}100%{transform:translateY(-40px) scale(.6);opacity:0}}
 </style>
+<style>
+.shots{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.shot{position:relative;width:76px;height:76px;border-radius:14px;overflow:hidden;background:var(--s2);border:1px solid var(--line);flex:none;padding:0;min-height:0}
+.shot img,.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.shot .x{position:absolute;top:4px;right:4px;width:24px;height:24px;min-height:24px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;display:grid;place-items:center}
+.shot .x svg{width:12px;height:12px;stroke-width:3}
+.addshot{width:76px;height:76px;min-height:0;border-radius:14px;border:1.5px dashed rgba(255,138,79,.5);color:var(--hot);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700}
+.thumb{flex:none;width:46px;height:46px;border-radius:12px;overflow:hidden;background:var(--s2);border:1px solid var(--line);position:relative}
+.thumb b{position:absolute;right:2px;bottom:2px;font:800 10px Inter;background:rgba(0,0,0,.7);color:#fff;border-radius:6px;padding:0 4px}
+img[data-shot]:not([src]){background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:shim 1.2s linear infinite}
+@keyframes shim{to{background-position:-200% 0}}
+#anno,#view{position:fixed;inset:0;z-index:90;background:#070504;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(14px + env(safe-area-inset-bottom))}
+#anno.on,#view.on{display:flex}
+#anno .bar,#view .bar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#anno .bar b{flex:1;font:800 17px Archivo;font-stretch:125%}
+#anwrap,#vwrap{flex:1;display:grid;place-items:center;min-height:0;position:relative;overflow:hidden}
+#ancv{max-width:100%;max-height:calc(100vh - 170px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 170px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));touch-action:none;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+#vimg{max-width:100%;max-height:calc(100dvh - 90px);border-radius:12px;-webkit-touch-callout:default}
+#antools{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px}
+#antools .pen{width:40px;height:40px;min-height:40px;border-radius:50%;border:3px solid transparent}
+#antools .pen[aria-pressed=true]{border-color:#fff;transform:scale(1.12)}
+#antools .ib{background:var(--s1)}
+#prshots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#prshots img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;border:1px solid var(--line);-webkit-touch-callout:default}
+</style>
+<input type="file" id="shotin" accept="image/*" hidden>
+<div id="anno" role="dialog" aria-modal="true" aria-label="Mark up screenshot">
+  <div class="bar"><button class="ib" id="an-x" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>Circle the problem</b><button class="btn" id="an-ok" style="width:auto;min-height:44px;padding:0 20px;font-size:15px">Done</button></div>
+  <div id="anwrap"><canvas id="ancv"></canvas></div>
+  <div id="antools"><button class="pen" data-c="#ff3d1f" style="background:#ff3d1f" aria-label="Red pen" aria-pressed="true"></button><button class="pen" data-c="#ffd23f" style="background:#ffd23f" aria-label="Yellow pen" aria-pressed="false"></button><button class="pen" data-c="#ffffff" style="background:#fff" aria-label="White pen" aria-pressed="false"></button><button class="ib" id="an-undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="ib" id="an-clr" aria-label="Clear drawing"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+</div>
+<div id="view" role="dialog" aria-modal="true" aria-label="Screenshot">
+  <div class="bar"><button class="ib" id="v-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="mute" style="flex:1;font-size:13px">Press and hold to save or copy</span></div>
+  <div id="vwrap"><img id="vimg" alt="Screenshot"></div>
+</div>
+
+<style>
+#brief{position:fixed;inset:0;z-index:95;background:#0f0a08;display:flex;flex-direction:column;transform:translateX(100%);visibility:hidden;transition:transform .45s cubic-bezier(.2,.9,.2,1),visibility 0s .45s}
+#brief.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,.9,.2,1)}
+#brief .hd{padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left));background:radial-gradient(130% 100% at 0% 0%,color-mix(in srgb,var(--bc,#ff5a36) 70%,#fff 20%),var(--bc,#ff5a36) 45%,color-mix(in srgb,var(--bc,#ff5a36) 50%,#000 50%));position:relative;overflow:hidden}
+#brief .hd .em{position:absolute;right:-6px;bottom:-46px;font:900 170px/1 Archivo;font-stretch:125%;color:rgba(255,255,255,.12)}
+#brief .bar{display:flex;justify-content:space-between;align-items:center}
+#brief .bar .ib{color:#fff;background:rgba(0,0,0,.18)}
+#brief h2{font-size:clamp(30px,9vw,40px);font-weight:900;margin:10px 0 4px;display:block;color:#fff;position:relative}
+#brief .src{font-size:12px;font-weight:600;color:rgba(255,255,255,.8);position:relative}
+#bbody{flex:1;overflow:auto;padding:6px max(20px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));max-width:640px;width:100%;margin:0 auto}
+#bbody h2{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--hot);margin:24px 0 8px;font-stretch:100%;display:block}
+#bbody h3{font-size:16px;font-weight:800;margin:16px 0 6px;display:block;font-stretch:100%}
+#bbody p{margin:0 0 10px;color:var(--soft);line-height:1.55}
+#bbody ul{margin:0 0 10px;padding-left:20px;color:var(--soft)}#bbody li{margin:4px 0;line-height:1.5}
+#bbody li::marker{color:var(--hot)}
+#bbody code{font:13px ui-monospace,Menlo,monospace;background:var(--s2);padding:1px 6px;border-radius:6px;color:#ffd6c4}
+#bbody b{color:var(--ink)}
+#bedit{width:100%;min-height:62vh;font:14px/1.6 ui-monospace,Menlo,monospace;background:var(--s1)}
+#bfoot{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:linear-gradient(transparent,#0f0a08 35%);display:flex;gap:8px;max-width:640px;margin:0 auto}
+</style>
+<div id="brief" role="dialog" aria-modal="true" aria-label="Project brief">
+  <div class="hd"><span class="em" id="b-em">V</span><div class="bar"><button class="ib" id="b-x" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span class="src" id="b-sync"></span></div><h2 class="w" id="b-name">Project</h2><div class="src" id="b-src"></div></div>
+  <div id="bbody"></div>
+  <div id="bfoot"><button class="btn ghost" id="b-edit">Edit brief</button><button class="btn" id="b-cook">Cook 25</button></div>
+</div>
+
 <div id="wiz" role="dialog" aria-modal="true" aria-label="New project">
   <div class="top"><div id="wsteps"></div><button class="ib" id="wx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="wbody"></div>
@@ -531,6 +595,7 @@ const GH={
     if(!navigator.onLine){this.show();return}
     this.busy=true;this.err='';this.show();
     try{
+      if(SH.pending().length)await this.pushShots();
       for(let tries=0;tries<3;tries++){
         const g=await this.api('/contents/cook.json?ref='+encodeURIComponent(this.cfg.branch||'main'));
         let rem=null;
@@ -545,6 +610,7 @@ const GH={
         if(p.ok){this.sha=(await p.json()).content?.sha;break}
         if(p.status===409||p.status===422)continue;
         throw new Error(p.status===401?'Token rejected':p.status===403||p.status===404?'Token can’t write':'GitHub '+p.status)}
+      await this.syncBriefs();
       this.last=Date.now();
       if(!this.cfg.readme){const r=await this.api('/contents/README.md?ref='+encodeURIComponent(this.cfg.branch||'main'));
         if(r.status===404)await this.api('/contents/README.md',{method:'PUT',body:JSON.stringify({message:'Describe cook.json',content:b64e(README),branch:this.cfg.branch||'main'})});
@@ -569,6 +635,119 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)GH.sync()}
 setInterval(()=>{if(!document.hidden)GH.sync()},90000);
 setInterval(()=>{if(GH.on())GH.show()},30000);
 $('sync').onclick=()=>{if(GH.on()){tick();GH.sync()}};
+
+/* ---------- screenshots: phone storage + LHC-database/shots ---------- */
+const SH={
+  dbp:null,urls:{},
+  open(){return this.dbp||(this.dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('lhc',1);r.onupgradeneeded=()=>r.result.createObjectStore('shots');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))},
+  async get(id){try{const d=await this.open();return await new Promise((res,rej)=>{const q=d.transaction('shots').objectStore('shots').get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}catch(e){return null}},
+  async set(id,v){try{const d=await this.open();await new Promise((res,rej)=>{const t=d.transaction('shots','readwrite');t.objectStore('shots').put(v,id);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}},
+  pending(){try{return JSON.parse(localStorage.getItem('lhc.up')||'[]')}catch(e){return []}},
+  setPending(a){try{localStorage.setItem('lhc.up',JSON.stringify(a))}catch(e){}},
+  async add(blob){const id='s'+uid();await this.set(id,{blob,up:false});this.setPending([...this.pending(),id]);GH.dirty();return id},
+  async url(id){if(this.urls[id])return this.urls[id];let v=await this.get(id);
+    if(!v&&GH.on()){const b=await GH.getShot(id);if(b){v={blob:b,up:true};await this.set(id,v)}}
+    if(!v)return null;return this.urls[id]=URL.createObjectURL(v.blob)},
+  hydrate(root=document){root.querySelectorAll('img[data-shot]:not([src])').forEach(async im=>{const u=await this.url(im.dataset.shot);if(u)im.src=u;else{im.removeAttribute('data-shot');im.alt='Not on this phone yet'}})}
+};
+const blobB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
+GH.getShot=async function(id){try{const r=await this.api('/contents/shots/'+id+'.jpg?ref='+encodeURIComponent(this.cfg.branch||'main'));if(!r.ok)return null;const j=await r.json();
+  const bin=atob((j.content||'').replace(/\s/g,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})}catch(e){return null}};
+GH.pushShots=async function(){let p=SH.pending();for(const id of p.slice()){const v=await SH.get(id);if(!v){p=p.filter(x=>x!==id);continue}
+  const r=await this.api('/contents/shots/'+id+'.jpg',{method:'PUT',body:JSON.stringify({message:'Screenshot '+id,content:await blobB64(v.blob),branch:this.cfg.branch||'main'})});
+  if(r.ok||r.status===422){p=p.filter(x=>x!==id);await SH.set(id,{...v,up:true})}else throw new Error('Screenshot upload '+r.status)}
+  SH.setPending(p)};
+const shotsOf=i=>Array.isArray(i?.shots)?i.shots:[];
+function viewShot(id){SH.url(id).then(u=>{if(!u){toast('That screenshot isn’t on this phone yet');return}$('vimg').src=u;$('view').classList.add('on');tick()})}
+$('v-x').onclick=()=>$('view').classList.remove('on');
+
+/* pick a photo, shrink it, let the finger draw on it */
+let shotCb=null;
+function pickShot(cb){shotCb=cb;$('shotin').value='';$('shotin').click()}
+$('shotin').onchange=async()=>{const f=$('shotin').files[0];if(!f)return;
+  try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(f)});annotate(img)}catch(e){toast('Couldn’t open that image')}};
+const AN={img:null,strokes:[],cur:null,col:'#ff3d1f',w:0,h:0};
+function annotate(img){
+  const max=1400,k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));AN.w=Math.round(img.naturalWidth*k);AN.h=Math.round(img.naturalHeight*k);AN.img=img;AN.strokes=[];
+  const cv=$('ancv');cv.width=AN.w;cv.height=AN.h;$('anno').classList.add('on');tick();drawAn();
+}
+function drawAn(){const cv=$('ancv'),g=cv.getContext('2d');g.drawImage(AN.img,0,0,AN.w,AN.h);g.lineCap='round';g.lineJoin='round';
+  for(const st of [...AN.strokes,AN.cur].filter(Boolean)){g.strokeStyle=st.c;g.lineWidth=Math.max(5,AN.w/90);g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=6;g.beginPath();st.p.forEach(([x,y],j)=>j?g.lineTo(x,y):g.moveTo(x,y));if(st.p.length===1)g.lineTo(st.p[0][0]+.1,st.p[0][1]);g.stroke()}
+  g.shadowBlur=0}
+const anPt=e=>{const r=$('ancv').getBoundingClientRect();return [(e.clientX-r.left)/r.width*AN.w,(e.clientY-r.top)/r.height*AN.h]};
+$('ancv').addEventListener('pointerdown',e=>{$('ancv').setPointerCapture(e.pointerId);AN.cur={c:AN.col,p:[anPt(e)]};drawAn()});
+$('ancv').addEventListener('pointermove',e=>{if(!AN.cur)return;AN.cur.p.push(anPt(e));drawAn()});
+const anEnd=()=>{if(AN.cur){AN.strokes.push(AN.cur);AN.cur=null;tick();drawAn()}};
+$('ancv').addEventListener('pointerup',anEnd);$('ancv').addEventListener('pointercancel',anEnd);
+$('antools').onclick=e=>{const p=e.target.closest('.pen');if(!p)return;AN.col=p.dataset.c;$('antools').querySelectorAll('.pen').forEach(x=>x.setAttribute('aria-pressed',x===p));tick()};
+$('an-undo').onclick=()=>{AN.strokes.pop();drawAn();tick()};
+$('an-clr').onclick=()=>{AN.strokes=[];drawAn();tick()};
+$('an-x').onclick=()=>{$('anno').classList.remove('on');shotCb=null};
+$('an-ok').onclick=()=>{drawAn();$('ancv').toBlob(async b=>{$('anno').classList.remove('on');if(!b)return;const id=await SH.add(b);const cb=shotCb;shotCb=null;cb?.(id)},'image/jpeg',.82)};
+
+/* ---------- project briefs: LHC-database/briefs/<id>.md, shared with the Mac ---------- */
+const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+function md(t){let h='',ul=false;for(const l of esc(t).split('\n')){
+  if(/^\s*[-*]\s+/.test(l)){if(!ul){h+='<ul>';ul=true}h+='<li>'+inl(l.replace(/^\s*[-*]\s+/,''))+'</li>';continue}
+  if(ul){h+='</ul>';ul=false}const m=l.match(/^(#{1,3})\s+(.*)/);
+  if(m){if(m[1].length>1)h+=`<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`}else if(l.trim())h+='<p>'+inl(l)+'</p>'}
+  return h+(ul?'</ul>':'')}
+function briefTemplate(p,o={}){return `# ${p.name}
+
+## What it is
+${o.line||p.context||''}
+
+## What done looks like
+${o.goal||''}
+
+## Where it lives
+- Source of truth: ${p.latest||''}
+- Stack:
+- Links:
+
+## Current status
+${p.status||''}
+
+## Rules
+- Everything must be free: no paid tools or services.
+- Never call something working unless it was actually run.
+
+## Decisions
+
+## Known issues
+
+## Next steps
+${(o.moves||[p.next]).filter(Boolean).map(m=>'- '+m).join('\n')}
+`}
+GH.syncBriefs=async function(){
+  const br=encodeURIComponent(this.cfg.branch||'main');
+  const r=await this.api('/contents/briefs?ref='+br);let list=[];
+  if(r.status===200)list=await r.json();else if(r.status!==404)throw new Error('Briefs '+r.status);
+  const m=new Map((Array.isArray(list)?list:[]).filter(f=>f.type==='file').map(f=>[f.name,f.sha]));let changed=false,clash=[];
+  for(const p of S.projects){const name=p.id+'.md',rs=m.get(name);
+    if(rs&&rs!==p.briefSha&&!p.briefDirty){const g=await this.api('/contents/briefs/'+encodeURIComponent(name)+'?ref='+br);if(!g.ok)continue;const j=await g.json();
+      Object.assign(p,{brief:b64d(j.content||''),briefSha:j.sha,briefAt:Date.now(),updatedAt:Date.now()});changed=true}
+    else if(p.briefDirty||(!rs&&p.brief)){
+      if(rs&&p.briefSha&&rs!==p.briefSha)clash.push(p.name);
+      const w=await this.api('/contents/briefs/'+encodeURIComponent(name),{method:'PUT',body:JSON.stringify({message:'Brief: '+p.name+' (from phone)',content:b64e(p.brief||''),branch:this.cfg.branch||'main',...(rs?{sha:rs}:{})})});
+      if(w.ok){const j=await w.json();Object.assign(p,{briefSha:j.content?.sha,briefDirty:false,updatedAt:Date.now()});changed=true}}}
+  if(changed){cache();render();if($('brief').classList.contains('on'))drawBrief();this.dirty()}
+  if(clash.length)toast('Brief for '+clash[0]+' changed on both devices. Phone version kept; the other is in GitHub history.')};
+let bp=null,bediting=false;
+function openBrief(id){bp=id;bediting=false;$('brief').classList.add('on');tick();drawBrief()}
+function drawBrief(){const p=proj(bp);if(!p)return;
+  $('brief').style.setProperty('--bc',p.color);$('b-em').textContent=(p.name||'?')[0];$('b-name').textContent=p.name;
+  $('b-src').textContent=GH.on()?'LHC-database/briefs/'+p.id+'.md':'Stored on this device';
+  $('b-sync').textContent=p.briefDirty?'Waiting to sync':p.brief&&GH.on()?'Shared with your Mac':'';
+  const b=p.brief||'';
+  if(bediting){$('bbody').innerHTML='<textarea id="bedit" aria-label="Brief" spellcheck="true"></textarea><p class="hint" style="text-align:left">Markdown: ## for sections, - for bullets, **bold**.</p>';$('bedit').value=b||briefTemplate(p);$('b-edit').textContent='Cancel';$('b-cook').textContent='Save brief';setTimeout(()=>$('bedit').focus(),300)}
+  else{$('bbody').innerHTML=b.trim()?md(b.replace(/^#\s.*\n?/,'')):`<div class="empty" style="margin-top:24px">No brief yet. A brief is the shared memory for this project: what it is, where it lives, the rules and what’s next. Prompts and focus sessions use it.<div style="margin-top:14px"><button class="btn" id="b-new">Write the brief</button></div></div>`;
+    $('b-edit').textContent='Edit brief';$('b-cook').textContent='Cook 25';if($('b-new'))$('b-new').onclick=()=>{bediting=true;drawBrief()}}}
+$('b-x').onclick=()=>{$('brief').classList.remove('on')};
+$('b-edit').onclick=()=>{bediting=!bediting;tick();drawBrief()};
+$('b-cook').onclick=()=>{const p=proj(bp);if(!p)return;
+  if(bediting){const t=$('bedit').value;put('projects',{...p,brief:t,briefAt:Date.now(),briefDirty:true});bediting=false;tick();drawBrief();toast('Brief saved')}
+  else{$('brief').classList.remove('on');openFocus(p.id)}};
 
 /* ---------- helpers ---------- */
 const proj=id=>S.projects.find(p=>p.id===id);
@@ -623,6 +802,7 @@ function row(i,mode){
   <div class="it${i.done?' done':''}" data-id="${esc(i.id)}" style="--pc:${c}">
     <button class="ck" data-act="done" aria-label="Finish"><i>${svg('<path d="M5 12l5 5L20 7"/>','')}</i></button>
     <div class="tx">${esc(i.text)}<div class="meta">${p?`<i></i>${esc(p.name)}`:''}${i.kind!=='task'?`<span class="tag">${esc(KINDS[i.kind]||'')}</span>`:''}</div></div>
+    ${shotsOf(i).length?`<span class="thumb" data-view="${esc(shotsOf(i)[0])}"><img data-shot="${esc(shotsOf(i)[0])}" alt="">${shotsOf(i).length>1?`<b>${shotsOf(i).length}</b>`:''}</span>`:''}
     ${mode==='inbox'?`<button class="act" data-act="top" aria-label="Add to today">${svg('<path d="M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-1.8 1-3 2-4 0 1.5.8 2.4 1.6 2.4C11 8 10.5 5.5 12 3z"/>')}</button>`:''}
   </div></div>`;
 }
@@ -648,9 +828,9 @@ function renderToday(){
   const ps=projs();$('k-n').textContent=ps.length+' projects';
   $('cards').innerHTML=ps.length?ps.map(p=>{
     const all=S.items.filter(i=>i.project===p.id),op=all.filter(i=>!i.done).length,dd=all.length-op,f=all.length?dd/all.length:0;
-    return `<article class="pc" style="--c:${esc(p.color)}"><span class="em">${esc((p.name||'?')[0])}</span>
+    return `<article class="pc" data-p="${esc(p.id)}" style="--c:${esc(p.color)};cursor:pointer"><span class="em">${esc((p.name||'?')[0])}</span>
       <svg class="rg" viewBox="0 0 46 46" aria-label="${op} open"><circle cx="23" cy="23" r="19" stroke="rgba(255,255,255,.2)"/><circle cx="23" cy="23" r="19" stroke="#fff" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="${119.4*(1-f)}" transform="rotate(-90 23 23)"/><text x="23" y="27.5" text-anchor="middle">${op}</text></svg>
-      <div class="st">${esc(p.status||'Active')}</div><h3>${esc(p.name)}</h3>
+      <div class="st">${esc(p.status||'Active')}${p.brief?' · Brief':''}</div><h3>${esc(p.name)}</h3>
       <div class="nx"><small>NEXT</small>${esc(p.next||'Set a next step')}</div>
       ${p.latest?`<div class="file">${esc(p.latest)}</div>`:''}
       <div class="bt"><button data-focus="${esc(p.id)}">${svg('<path d="M7 4l13 8-13 8z"/>').replace('class="ic"','class="ic" style="width:14px;height:14px;fill:#1a1410;stroke:none"')}Cook 25</button><button data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>')}</button></div></article>`}).join('')+NEWCARD
@@ -705,11 +885,13 @@ function buildPrompt(){
   const p=proj(ui.prProj);if(!p)return 'Add a project first.';
   const goal=GOALS.find(g=>g[0]===ui.prGoal)[1],items=open().filter(i=>i.project===p.id&&ui.prSel[i.id]);
   const runs=$('pr-pt').checked?S.playtests.filter(r=>r.project===p.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,5):[];
-  const L=['C — CONTEXT',`Project: ${p.name}${p.context?'. '+p.context:''}`];
+  const useB=$('pr-br').checked&&(p.brief||'').trim();
+  const L=['C — CONTEXT',...(useB?[`Project: ${p.name}. Brief (shared source of truth, LHC-database/briefs/${p.id}.md):`,'---',p.brief.trim(),'---']:[`Project: ${p.name}${p.context?'. '+p.context:''}`])];
   if(p.latest)L.push(`Source of truth: ${p.latest}. I'll attach it; inspect it before editing anything.`);
   if(p.next)L.push(`Where I am: ${p.next}`);
   L.push('','H — HAND OVER SMALL STEPS',`Goal for this session: ${goal}.`);
-  if(items.length)items.forEach((i,n)=>L.push(`${n+1}. [${KINDS[i.kind]}] ${i.text}`));else L.push('1. (pick items above)');
+  if(items.length)items.forEach((i,n)=>L.push(`${n+1}. [${KINDS[i.kind]}] ${i.text}${shotsOf(i).length?` (see ${shotsOf(i).length===1?'screenshot':shotsOf(i).length+' screenshots'} ${n+1}${shotsOf(i).length>1?'a–'+String.fromCharCode(96+shotsOf(i).length):''})`:''}`));else L.push('1. (pick items above)');
+  if(items.some(i=>shotsOf(i).length))L.push('I’ve attached the screenshots, numbered to match. The problem is circled.');
   L.push('Work through these one testable change at a time, in this order.');
   if(runs.length){L.push('','Recent playtest runs:');runs.forEach(r=>L.push(`- ${r.mode}, ${r.difficulty}: reached ${r.wave}, ${r.result.toLowerCase()}, felt ${FEEL[r.feel].toLowerCase()}${r.notes?' — '+r.notes:''}`))}
   L.push('','E — EXAMINE','After each change, tell me exactly how you checked it and say whether that was a runtime test or static only. Never call something working if it was not run.');
@@ -729,11 +911,12 @@ function renderPrompt(){
   const its=open().filter(i=>i.project===ui.prProj).sort((a,b)=>(isToday(b)?1:0)-(isToday(a)?1:0)||a.createdAt-b.createdAt);
   its.forEach(i=>{if(!(i.id in ui.prSel))ui.prSel[i.id]=isToday(i)||its.length<=4});
   $('pr-items').innerHTML=its.length?its.map(i=>`<label class="pi"><input type="checkbox" data-sel="${esc(i.id)}" ${ui.prSel[i.id]?'checked':''}><span>${esc(i.text)}${i.kind!=='task'?` <span class="tag">${esc(KINDS[i.kind])}</span>`:''}</span></label>`).join(''):`<div class="empty">No open notes for this project yet.</div>`;
-  const k=ui.prProj+ui.prGoal;showPrompt(k!==lastPr);lastPr=k;
+  const k=ui.prProj+ui.prGoal;showPrompt(k!==lastPr);lastPr=k;prShots();
 }
 function render(){
   const n=open().filter(i=>!isToday(i)).length,e=$('inb');e.textContent=n;e.style.display=n?'block':'none';
   ({today:renderToday,inbox:renderInbox,playtest:renderPlaytest,prompt:renderPrompt})[ui.view]();
+  SH.hydrate();
   mini();
 }
 
@@ -777,12 +960,15 @@ $('scrim').onclick=closeSheet;
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('wiz').classList.contains('on'))closeWiz();else if($('focus').classList.contains('on'))hideFocus();else closeSheet()}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('.pc.new')){e.preventDefault();openWiz()}});
 
+function shotEd(list){return list.map(id=>`<span class="shot" data-view="${esc(id)}"><img data-shot="${esc(id)}" alt="Screenshot"><button class="x" data-rm="${esc(id)}" aria-label="Remove screenshot">${svg('<path d="M6 6l12 12M18 6L6 18"/>')}</button></span>`).join('')+
+  `<button class="addshot" aria-label="Add a screenshot">${svg('<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6l1.5-2h3L15 6"/>')}Add</button>`}
 function capture(kind){
   fix('capProj');if(kind)ui.capKind=kind;
   if(!projs().length){openWiz();return}
   sheet(`<h3>Capture</h3><p class="mute" style="margin:0 0 12px">Get it out of your head.</p>
     <textarea id="cap-text" placeholder="Type, or tap the mic on your keyboard…"></textarea>
     <div class="lbl">Type</div><div id="kinds">${Object.entries(KINDS).map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===ui.capKind}">${svg(KICON[k])}${t}</button>`).join('')}</div>
+    <div class="lbl">Screenshots</div><div class="shots" id="cap-shots"></div>
     <div class="lbl">Project</div><div class="chips" id="cap-proj"></div>
     <div style="margin-top:14px"><label class="tog" for="cap-today">Put it in today’s top 3<input type="checkbox" id="cap-today"></label></div>
     <div style="margin-top:14px"><button class="btn" id="cap-save">Save</button></div>`,()=>{
@@ -790,12 +976,16 @@ function capture(kind){
     ta.oninput=()=>{try{localStorage.setItem('lhc.draft',ta.value)}catch(e){}};
     setTimeout(()=>ta.focus(),350);
     const drawP=()=>chipRow($('cap-proj'),pList(),ui.capProj);drawP();
+    let shots=[];const drawS=()=>{$('cap-shots').innerHTML=shotEd(shots);SH.hydrate($('cap-shots'))};drawS();
+    $('cap-shots').onclick=e=>{const x=e.target.closest('[data-rm]');if(x){shots=shots.filter(s=>s!==x.dataset.rm);drawS();tick();return}
+      if(e.target.closest('.addshot'))pickShot(id=>{shots.push(id);if(ui.capKind==='task'){ui.capKind='bug';$('kinds').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==='bug'))}drawS();$('cap-shots').scrollIntoView({block:'nearest'})});
+      const v=e.target.closest('[data-view]');if(v)viewShot(v.dataset.view)};
     $('cap-proj').onclick=e=>{const b=e.target.closest('[data-v]');if(b){ui.capProj=b.dataset.v;saveUI();drawP();tick()}};
     $('kinds').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;ui.capKind=b.dataset.k;saveUI();$('kinds').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));tick()};
     ta.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))$('cap-save').click()};
-    $('cap-save').onclick=()=>{const text=ta.value.trim();if(!text){ta.focus();return}
+    $('cap-save').onclick=()=>{let text=ta.value.trim();if(!text&&shots.length)text='Screenshot';if(!text){ta.focus();return}
       let td=$('cap-today').checked;if(td&&S.items.filter(isToday).length>=3){td=false;toast('Top 3 is full, saved to the inbox')}
-      const i={id:uid(),project:ui.capProj,kind:ui.capKind,text,today:td,done:false,createdAt:Date.now(),source:'mobile'};
+      const i={id:uid(),project:ui.capProj,kind:ui.capKind,text,today:td,done:false,createdAt:Date.now(),source:'mobile',...(shots.length?{shots}:{})};
       const r=$('cap-save').getBoundingClientRect(),dest=document.querySelector(`nav a[data-v=${td?'today':'inbox'}]`).getBoundingClientRect();
       try{localStorage.removeItem('lhc.draft')}catch(e){}
       closeSheet();tick();put('items',i);
@@ -809,12 +999,16 @@ function itemSheet(id){
     <textarea id="ed-text" style="min-height:90px">${esc(i.text)}</textarea>
     <div class="lbl">Project</div><div class="chips" id="ed-proj"></div>
     <div class="lbl">Type</div><div class="chips" id="ed-kind"></div>
+    <div class="lbl">Screenshots</div><div class="shots" id="ed-shots"></div>
     <div class="row" style="margin-top:16px"><button class="btn" id="ed-save">Save</button><button class="btn ghost" id="ed-today">${isToday(i)?'Off today':'To today'}</button></div>
     <button class="btn ghost" id="ed-del" style="margin-top:8px;color:#ff8a6a">Delete</button>`,()=>{
     const draw=()=>{chipRow($('ed-proj'),pList(),pr);chipRow($('ed-kind'),Object.entries(KINDS),kd)};draw();
+    let shots=shotsOf(i).slice();const drawS=()=>{$('ed-shots').innerHTML=shotEd(shots);SH.hydrate($('ed-shots'))};drawS();
+    $('ed-shots').onclick=e=>{const x=e.target.closest('[data-rm]');if(x){shots=shots.filter(s=>s!==x.dataset.rm);drawS();tick();return}
+      if(e.target.closest('.addshot'))pickShot(id=>{shots.push(id);drawS()});const v=e.target.closest('[data-view]');if(v)viewShot(v.dataset.view)};
     $('ed-proj').onclick=e=>{const b=e.target.closest('[data-v]');if(b){pr=b.dataset.v;draw()}};
     $('ed-kind').onclick=e=>{const b=e.target.closest('[data-v]');if(b){kd=b.dataset.v;draw()}};
-    $('ed-save').onclick=()=>{put('items',{...i,text:$('ed-text').value.trim()||i.text,project:pr,kind:kd});closeSheet()};
+    $('ed-save').onclick=()=>{put('items',{...i,text:$('ed-text').value.trim()||i.text,project:pr,kind:kd,shots});closeSheet()};
     $('ed-today').onclick=()=>{const on=!isToday(i);if(on&&S.items.filter(isToday).length>=3){toast('Top 3 is full. Cook one first.');return}put('items',{...i,today:on,snooze:null});closeSheet()};
     $('ed-del').onclick=()=>{closeSheet();trash(i.id)};
   });
@@ -849,6 +1043,8 @@ function projSheet(id){
 }
 function bundle(){return JSON.stringify({app:'let-him-cook-mobile',version:1,exportedAt:new Date().toISOString(),...S},null,1)}
 function importBundle(txt){let d;try{d=JSON.parse(txt)}catch(e){return 'That isn’t valid JSON.'}let n=0;
+  if(d.briefs&&typeof d.briefs==='object'){let b=0,miss=[];for(const[id,t]of Object.entries(d.briefs)){const ttl=(String(t).match(/^#\s+(.+)/)||[])[1]?.replace(/\s*\(.*\)$/,'').trim().toLowerCase();const p=proj(id)||S.projects.find(x=>x.name.trim().toLowerCase()===ttl);if(!p){miss.push(id);continue}if(typeof t==='string'&&t!==p.brief){put('projects',{...p,brief:t,briefAt:Date.now(),briefDirty:true},true);b++}}
+    render();return b+' brief'+(b===1?'':'s')+' imported'+(miss.length?'. No project for: '+miss.join(', '):'')+'.'+(GH.on()?' Syncing to GitHub.':'')}
   for(const c of COLS)for(const r of d[c]||[]){if(!r||!r.id)continue;const cur=S[c].find(x=>x.id===r.id);if(!cur||(r.updatedAt||0)>(cur.updatedAt||0)){put(c,{...r},true);n++}}
   render();lastLvl=lvlOf(xp());return n+' record'+(n===1?'':'s')+' updated.'}
 function settings(){
@@ -947,6 +1143,7 @@ function ignite(){
   const minO=Math.min(0,...S.projects.map(p=>p.order??0));
   const k=W.kind||'other';
   const p={id,name:W.name.trim(),color:W.color,order:minO-1,focus:true,status:'New',kind:k,game:k==='game',next:W.moves[0]||'',latest:'',context:[W.line.trim(),W.goal.trim()?'Done looks like: '+W.goal.trim():''].filter(Boolean).join('. '),createdAt:Date.now()};
+  p.brief=briefTemplate(p,{line:W.line.trim(),goal:W.goal.trim(),moves:W.moves.map(m=>m.trim())});p.briefDirty=true;p.briefAt=Date.now();
   put('projects',p,true);
   let room=3-S.items.filter(isToday).length;
   W.moves.forEach((m,i)=>{if(!m.trim())return;const td=i===0&&W.today&&room>0;put('items',{id:uid(),project:id,kind:'task',text:m.trim(),today:td,done:false,createdAt:Date.now()+i,source:'kickoff'},true)});
@@ -988,6 +1185,7 @@ $('f-len').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||!focus||focus
 $('f-go').onclick=()=>{if(focus.run){focus.acc+=Date.now()-focus.run;focus.run=null}else{focus.run=Date.now();const r=$('cslot').getBoundingClientRect();FF.burst(r.left+r.width/2,r.bottom-r.height*.4,30,1)}saveF();tick();drawF()};
 $('f-end').onclick=()=>endFocus(false);
 $('f-min').onclick=hideFocus;
+$('f-brief').onclick=()=>{if(focus)openBrief(focus.project)};
 function endFocus(auto){if(!focus)return;const u=used(),m=Math.round(u/60000);
   if(m>=1){const s={id:uid(),project:focus.project,minutes:m,startedAt:Date.now()-u,day:today(),createdAt:Date.now()};put('sessions',s);
     const r=$('cslot').getBoundingClientRect();FF.burst(r.left+r.width/2,r.top+r.height/2,70,1.8);tick();setTimeout(tick,150);
@@ -1019,6 +1217,8 @@ document.addEventListener('click',e=>{
   const nw=t.closest('[data-new]');if(nw){e.preventDefault();closeSheet();openWiz();return}
   const ed=t.closest('[data-edit]');if(ed){e.preventDefault();tick();projSheet(ed.dataset.edit);return}
   const fo=t.closest('[data-focus]');if(fo){openFocus(fo.dataset.focus);return}
+  const pc=t.closest('.pc[data-p]');if(pc&&!t.closest('button')){openBrief(pc.dataset.p);return}
+  const tv=t.closest('[data-view]');if(tv&&!t.closest('.it')?.dataset.moved){viewShot(tv.dataset.view);return}
   const it=t.closest('.it');
   if(it&&!it.dataset.moved){const a=t.closest('[data-act]')?.dataset.act;if(a==='done')finish(it.dataset.id,it);else if(a==='top')toTop(it.dataset.id,t.closest('[data-act]'));else itemSheet(it.dataset.id);return}
   const rn=t.closest('[data-run]');if(rn){const r=S.playtests.find(x=>x.id===rn.dataset.run);del('playtests',r.id);toast('Run deleted',()=>put('playtests',r));return}
@@ -1041,8 +1241,11 @@ $('pt-save').onclick=()=>{
   if(r.feel!==2)put('items',{id:uid(),project:r.project,kind:'balance',text:`${r.mode==='Main'?'':r.mode+' '}${r.difficulty}, reached ${r.wave}: felt ${FEEL[r.feel].toLowerCase()}${r.notes?' — '+r.notes:''}`,today:false,done:false,createdAt:Date.now(),source:'playtest',run:r.id});
   const b=$('pt-save').getBoundingClientRect();FX.burst(b.left+b.width/2,b.top+b.height/2,34,1,r.feel<2?'blue':undefined);tick();
   $('pt-notes').value='';checkLevel();toast('Run logged · +15 XP',()=>{del('playtests',r.id);const x=S.items.find(i=>i.run===r.id);if(x)del('items',x.id)})};
-$('pr-items').onchange=e=>{const c=e.target.closest('[data-sel]');if(!c)return;ui.prSel[c.dataset.sel]=c.checked;saveUI();tick();showPrompt(false)};
+$('pr-items').onchange=e=>{const c=e.target.closest('[data-sel]');if(!c)return;ui.prSel[c.dataset.sel]=c.checked;saveUI();tick();showPrompt(false);prShots()};
+function prShots(){const its=open().filter(i=>i.project===ui.prProj&&ui.prSel[i.id]);let n=0;const h=[];its.forEach(i=>{n++;const sh=shotsOf(i);sh.forEach((id,j)=>h.push(`<figure style="margin:0"><img data-shot="${esc(id)}" alt="Screenshot ${n}"><figcaption class="mute" style="font-size:12px;text-align:center;margin-top:4px">${n}${sh.length>1?String.fromCharCode(97+j):''}</figcaption></figure>`))});
+  $('prshotw').hidden=!h.length;$('prshots').innerHTML=h.join('');SH.hydrate($('prshots'))}
 $('pr-pt').onchange=()=>{tick();showPrompt(false)};
+$('pr-br').onchange=()=>{tick();showPrompt(false)};
 $('pr-copy').onclick=async()=>{const b=$('pr-copy');try{await navigator.clipboard.writeText(buildPrompt());const r=b.getBoundingClientRect();FX.burst(r.left+r.width/2,r.top+r.height/2,20,.7);tick();b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1600)}catch(e){toast('Copy blocked. Long-press the text instead.')}};
 $('pr-send').onclick=()=>{const o={id:uid(),type:'prompt',project:ui.prProj,goal:ui.prGoal,text:buildPrompt(),items:Object.keys(ui.prSel).filter(k=>ui.prSel[k]),picked:false,createdAt:Date.now()};put('outbox',o,true);tick();
   const r=$('pr-send').getBoundingClientRect();FX.arc(r.left+r.width/2,r.top,innerWidth-40,40,()=>FX.burst(innerWidth-40,40,16,.6));toast('Sent to your desk',()=>del('outbox',o.id))};
