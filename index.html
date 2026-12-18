@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cook">
 <title>Let Him Cook</title>
-<meta name="claude:search" content="A dark, ember-lit personal productivity app for creative projects. A live animated flame grows as you finish today's top three tasks, finished tasks burn away and fly into the fire, and a focus timer burns down like a candle. Keeps a shared brief per project, syncs to a private GitHub repository and keeps marked-up bug screenshots. Also starts new projects with a guided kickoff, captures notes, logs game playtests on a heat slider and builds AI prompts in a terminal-style panel, like a cosy night-kitchen take on a task manager.">
+<meta name="claude:search" content="A dark, ember-lit personal productivity app for creative projects. A live animated flame grows as you finish today's top three tasks, finished tasks burn away and fly into the fire, and a focus timer burns down like a candle. Sends work orders to a desk app, keeps a shared brief per project, syncs to a private GitHub repository and keeps marked-up bug screenshots. Also starts new projects with a guided kickoff, captures notes, logs game playtests on a heat slider and builds AI prompts in a terminal-style panel, like a cosy night-kitchen take on a task manager.">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -83,6 +83,7 @@ textarea{min-height:110px;resize:none}
 <header>
   <div class="d" id="hdate"></div>
   <button id="minifocus" aria-label="Open focus session"><svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px;stroke-width:3"><path d="M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-1.8 1-3 2-4 0 1.5.8 2.4 1.6 2.4C11 8 10.5 5.5 12 3z"/></svg><span id="mf-t">25:00</span></button>
+  <button class="ib" id="ordbtn" aria-label="Orders" style="position:relative"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><em id="ordn" style="position:absolute;top:4px;right:2px;font:700 10px Inter;font-style:normal;background:var(--acc);color:#fff;border-radius:99px;padding:1px 5px;display:none"></em></button>
   <div id="sync" class="off" aria-live="polite"><b></b><span>Local</span></div>
   <button class="ib" id="gear" aria-label="Settings and sync"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
@@ -166,6 +167,7 @@ textarea{min-height:110px;resize:none}
       <div id="xpbar" aria-hidden="true"><span style="width:0"></span></div>
     </div>
   </div>
+  <button id="oline"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span id="oline-t" style="flex:1"></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   <h2>Today’s top 3 <button id="pick">+ From inbox</button></h2>
   <div class="rows" id="todo"></div>
   <p class="hint">Tap the circle to finish. Swipe right to burn it, left for tomorrow.</p>
@@ -265,8 +267,8 @@ textarea{min-height:110px;resize:none}
   <h2>Your prompt</h2>
   <div id="term"><div class="bar"><i></i><i></i><i></i><span id="pr-len"></span></div><pre id="pr-out"></pre></div>
   <div id="prshotw" hidden><div class="lbl">Screenshots to attach</div><div id="prshots"></div><p class="hint" style="text-align:left">Press and hold each one to save or copy it, then add it to your Claude chat with the prompt.</p></div>
-  <div class="dual"><button class="btn" id="pr-copy">Copy</button><button class="btn ghost" id="pr-send">Send to desk</button></div>
-  <p class="hint">Send to desk queues it in your outbox for Creation Hub.</p>
+  <div class="dual"><button class="btn" id="pr-copy">Copy</button><button class="btn ghost" id="pr-send">Send order</button></div>
+  <p class="hint">Send order puts a ticket in LHC-database. Creation Hub shows it when you press Orders at your desk.</p>
 </section>
 
 </main>
@@ -278,7 +280,7 @@ nav a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;
 nav a[aria-current=page]{color:#ff6a40}
 nav a[aria-current=page] svg{transform:translateY(-1px) scale(1.1)}
 nav a em{position:absolute;top:4px;left:calc(50% + 6px);font:700 10px Inter;font-style:normal;background:var(--acc);color:#fff;border-radius:99px;padding:1px 5px;display:none}
-nav a.bump svg{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
+nav a.bump svg,#ordbtn.bump svg{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bump{40%{transform:scale(1.4) rotate(-8deg)}}
 #fab{justify-self:center;width:60px;height:60px;border-radius:22px;margin-top:-34px;background:linear-gradient(180deg,#ff7148,#e63c18);display:grid;place-items:center;box-shadow:0 12px 28px rgba(255,90,54,.5),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .25s cubic-bezier(.3,1.6,.5,1);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #fab svg{width:28px;height:28px;stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;transition:transform .3s}
@@ -300,9 +302,9 @@ nav a.bump svg{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
 <div id="radial" aria-hidden="true"></div>
 
 <style>
-#scrim{position:fixed;inset:0;background:rgba(5,3,2,.6);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+#scrim{position:fixed;inset:0;background:rgba(5,3,2,.6);z-index:96;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 #scrim.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#1b1411;border-top:1px solid rgba(255,255,255,.1);border-radius:30px 30px 0 0;max-height:92vh;overflow:auto;padding:10px max(20px,env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));transform:translateY(105%);visibility:hidden;transition:transform .42s cubic-bezier(.2,.9,.2,1),visibility 0s .42s;max-width:600px;margin:0 auto;box-shadow:0 -20px 60px rgba(0,0,0,.6)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:97;background:#1b1411;border-top:1px solid rgba(255,255,255,.1);border-radius:30px 30px 0 0;max-height:92vh;overflow:auto;padding:10px max(20px,env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));transform:translateY(105%);visibility:hidden;transition:transform .42s cubic-bezier(.2,.9,.2,1),visibility 0s .42s;max-width:600px;margin:0 auto;box-shadow:0 -20px 60px rgba(0,0,0,.6)}
 .sheet.on{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.2,.9,.2,1.05)}
 .grab{width:42px;height:5px;border-radius:99px;background:rgba(255,255,255,.15);margin:0 auto 14px}
 .sheet h3{font-size:26px;font-weight:900;margin-bottom:6px}
@@ -315,7 +317,7 @@ nav a.bump svg{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
 #kinds button{border-radius:14px;background:var(--s1);border:1px solid var(--line);font-weight:700;font-size:13px;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--soft);transition:.2s}
 #kinds button svg{width:20px;height:20px}
 #kinds button[aria-pressed=true]{background:rgba(255,90,54,.15);border-color:rgba(255,90,54,.6);color:#fff;box-shadow:0 0 18px -4px rgba(255,90,54,.6)}
-#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,24px) scale(.95);background:#f6eee6;color:#1a1410;border-radius:16px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;z-index:60;opacity:0;pointer-events:none;transition:.3s cubic-bezier(.2,.9,.2,1.2);font-size:15px;font-weight:600;max-width:calc(100vw - 32px);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,24px) scale(.95);background:#f6eee6;color:#1a1410;border-radius:16px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;z-index:99;opacity:0;pointer-events:none;transition:.3s cubic-bezier(.2,.9,.2,1.2);font-size:15px;font-weight:600;max-width:calc(100vw - 32px);box-shadow:0 12px 30px rgba(0,0,0,.5)}
 #toast.on{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
 #toast button{color:#e8401c;font-weight:800;padding:0 12px;min-height:38px}
 #lvl{position:fixed;inset:0;z-index:80;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .3s}
@@ -398,7 +400,7 @@ nav a.bump svg{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
 .thumb b{position:absolute;right:2px;bottom:2px;font:800 10px Inter;background:rgba(0,0,0,.7);color:#fff;border-radius:6px;padding:0 4px}
 img[data-shot]:not([src]){background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:shim 1.2s linear infinite}
 @keyframes shim{to{background-position:-200% 0}}
-#anno,#view{position:fixed;inset:0;z-index:90;background:#070504;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(14px + env(safe-area-inset-bottom))}
+#anno,#view{position:fixed;inset:0;z-index:98;background:#070504;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(14px + env(safe-area-inset-bottom))}
 #anno.on,#view.on{display:flex}
 #anno .bar,#view .bar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 #anno .bar b{flex:1;font:800 17px Archivo;font-stretch:125%}
@@ -449,6 +451,42 @@ img[data-shot]:not([src]){background:linear-gradient(90deg,var(--s2),var(--s3),v
   <div id="bfoot"><button class="btn ghost" id="b-edit">Edit brief</button><button class="btn" id="b-cook">Cook 25</button></div>
 </div>
 
+<style>
+#orders{position:fixed;inset:0;z-index:94;background:#100a08;display:flex;flex-direction:column;transform:translateY(100%);visibility:hidden;transition:transform .45s cubic-bezier(.2,.9,.2,1),visibility 0s .45s}
+#orders.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,.9,.2,1)}
+#orders .top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left))}
+#orders .top h2{flex:1;margin:0;font-size:28px}
+#olist{flex:1;overflow:auto;padding:4px max(16px,env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:600px;width:100%;margin:0 auto}
+.olane{margin-top:18px}
+.olane h3{font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--mute);margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.olane h3 i{width:8px;height:8px;border-radius:50%}
+.tk{position:relative;background:#f3ebe1;color:#1a1410;border-radius:6px 6px 14px 14px;padding:16px 16px 14px;margin-bottom:12px;box-shadow:0 14px 30px -12px rgba(0,0,0,.7)}
+.tk::before{content:"";position:absolute;left:0;right:0;top:-7px;height:8px;background:radial-gradient(circle at 6px 0,transparent 5px,#f3ebe1 5.5px) 0 0/12px 8px repeat-x}
+.tk .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:700 12px ui-monospace,Menlo,monospace;color:#7a6c60}
+.tk .h b{font:900 20px Archivo;font-stretch:125%;color:#1a1410}
+.tk .pj{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;margin:6px 0 8px}
+.tk .pj i{width:10px;height:10px;border-radius:50%}
+.tk ol{margin:0 0 8px;padding-left:20px;font-size:15px;line-height:1.4}
+.tk .note{font-size:14px;background:#e8ddd0;border-radius:10px;padding:8px 10px;margin:6px 0;color:#3a2f27}
+.tk .res{font-size:14px;background:#1a1410;color:#f3ebe1;border-radius:12px;padding:10px 12px;margin:8px 0}
+.tk .res b{color:#ff8a4f}
+.tk .st{display:inline-flex;align-items:center;gap:6px;font:800 11px Inter;letter-spacing:.05em;padding:4px 9px;border-radius:99px;background:#1a1410;color:#fff}
+.tk .acts{display:flex;gap:8px;margin-top:10px}
+.tk .acts button{flex:1;min-height:44px;border-radius:12px;font-weight:700;font-size:14px;background:#1a1410;color:#fff}
+.tk .acts button.lt{background:#e2d6c8;color:#1a1410}
+.tk .rush{background:#e8401c;color:#fff;font:800 11px Inter;padding:3px 8px;border-radius:6px;letter-spacing:.06em}
+.tk.served{opacity:.6}
+.tk.fly{animation:tkfly .8s cubic-bezier(.5,0,.7,.4) forwards}
+@keyframes tkfly{to{transform:translate(40vw,-80vh) rotate(18deg) scale(.3);opacity:0}}
+#oline{display:none;margin-top:14px;width:100%;align-items:center;gap:12px;background:linear-gradient(90deg,rgba(255,90,54,.14),rgba(255,255,255,.03));border:1px solid rgba(255,138,79,.35);border-radius:18px;padding:12px 14px;text-align:left;font-size:15px;min-height:56px}
+#oline.on{display:flex}
+#oline svg{flex:none;color:var(--hot)}
+</style>
+<div id="orders" role="dialog" aria-modal="true" aria-label="Orders">
+  <div class="top"><button class="ib" id="o-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><h2 class="w">Orders</h2></div>
+  <div id="olist"></div>
+</div>
+
 <div id="wiz" role="dialog" aria-modal="true" aria-label="New project">
   <div class="top"><div id="wsteps"></div><button class="ib" id="wx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="wbody"></div>
@@ -464,7 +502,7 @@ const pad=n=>String(n).padStart(2,'0');
 const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const today=()=>dkey(Date.now());
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
-const COLS=['projects','items','playtests','sessions','outbox'];
+const COLS=['projects','items','playtests','sessions','outbox','orders'];
 const COLORS=['#d9381a','#0f7f86','#2f5bd3','#7b3fa0','#c2375f','#b8860b','#3d3a36'];
 const KINDS={bug:'Bug',idea:'Idea',balance:'Balance',task:'Task'};
 const KICON={bug:'<path d="M8 8a4 4 0 0 1 8 0v7a4 4 0 0 1-8 0zM4 13h4M16 13h4M5 7l3 2M19 7l-3 2M5 19l3-2M19 19l-3-2"/>',idea:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',balance:'<path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',task:'<path d="M4 12l5 5L20 6"/>'};
@@ -524,7 +562,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){FX.kick()
 RM.addEventListener?.('change',()=>{FX.kick()});
 
 /* ---------- store: Claude cloud when available, phone cache always ---------- */
-const S={projects:[],items:[],playtests:[],sessions:[],outbox:[]};
+const S={projects:[],items:[],playtests:[],sessions:[],outbox:[],orders:[]};
 const LS='lhc.v1',LSQ='lhc.queue',LSF='lhc.focus',LSU='lhc.ui';
 let db=null,live=false,queue=[];
 try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d)for(const c of COLS)S[c]=d[c]||[]}catch(e){}
@@ -564,8 +602,26 @@ This repository is the shared database for the Let Him Cook app. Cook reads and 
 - \`items\`: id, project, kind (bug/idea/balance/task), text, today, snooze (YYYY-MM-DD), done, doneAt, source, createdAt, updatedAt
 - \`playtests\`: id, project, mode, difficulty, wave, result, feel (0 way too easy … 4 way too hard), notes, createdAt
 - \`sessions\`: id, project, minutes, startedAt, day, createdAt
-- \`outbox\`: id, type ("prompt"), project, goal, text, items, picked, createdAt. Set \`picked: true\` (and bump updatedAt) once the desk has handled one.
+- \`orders\`: work orders sent from the phone for Creation Hub to cook. See "Orders" below.
+- \`outbox\`: older prompts sent with "Send to desk" (no longer created).
 - \`deleted\`: { collection: { id: deletedAt } } so deletions reach every device.
+
+## Orders
+
+An order is a ticket: "cook these tasks for this project". Cook only writes them. Nothing on the desk polls for them: Creation Hub reads \`orders\` when Nate presses its Orders button.
+
+Fields: \`id\`, \`no\` (short ticket number, like A7F2), \`project\`, \`items\` (item ids), \`tasks\` (the task texts, copied at send time), \`note\` (Nate's note to the cook), \`rush\` (true/false), \`prompt\` (the full CHEF prompt, including the project brief), \`shots\` (screenshot ids: \`shots/<id>.jpg\`), \`status\`, \`history\` ([{status, at, by, note}]), \`result\` (written by the desk), \`round\` (1, then +1 each time it's sent back), \`createdAt\`, \`updatedAt\`.
+
+Status flow:
+
+1. \`queued\`: sent from the phone, waiting at the desk.
+2. \`cooking\`: Nate chose Cook in Creation Hub; the project's agent is working on a branch.
+3. \`ready\`: the agent finished. The desk fills \`result\`: { summary, branch, tested ("run" or "read"), checks, files, shots, notes }.
+4. \`served\`: Nate accepted it. Its items get \`done: true\` and \`doneAt\`.
+5. \`sentback\`: Nate sent it back with feedback in \`history\`; it returns to the queue as round + 1 (status \`queued\`).
+6. \`cancelled\`: dropped before cooking.
+
+Every status change appends to \`history\` and bumps \`updatedAt\`. Agents never push to a project's main branch and follow the project brief's rules.
 
 ## Rules for other writers
 
@@ -581,14 +637,16 @@ const GH={
   show(){const ago=this.last?Math.round((Date.now()-this.last)/60000):null;
     if(this.busy)setSync('','Syncing');else if(this.err)setSync('off',this.err);else if(!navigator.onLine)setSync('off','Offline');else setSync('on',ago===null?'GitHub':ago<1?'Synced':'Synced '+ago+'m')},
   dirty(){if(!this.on())return;clearTimeout(this.t);this.t=setTimeout(()=>this.sync(),2500)},
-  merge(rem){let changed=false;const rt=rem.deleted||{};
+  merge(rem){let changed=false;const rt=rem.deleted||{};const prevSt=new Map(S.orders.map(o=>[o.id,o.status]));
     for(const c of COLS){const tl=TOMB[c]=TOMB[c]||{};for(const[id,ts]of Object.entries(rt[c]||{}))if(!(tl[id]>=ts))tl[id]=ts;
       const map=new Map(S[c].map(x=>[x.id,x]));
       for(const r of rem[c]||[]){if(!r||!r.id)continue;const cur=map.get(r.id);if(!cur||(r.updatedAt||0)>(cur.updatedAt||0)){map.set(r.id,r);changed=true}}
       for(const[id,ts]of Object.entries(tl)){const x=map.get(id);if(x&&(x.updatedAt||0)<=ts){map.delete(id);changed=true}}
       S[c]=[...map.values()]}
     const old=Date.now()-60*864e5;for(const c in TOMB)for(const id in TOMB[c])if(TOMB[c][id]<old)delete TOMB[c][id];
-    saveTomb();cache();return changed},
+    saveTomb();cache();
+    for(const o of S.orders){const was=prevSt.get(o.id);if(was&&was!==o.status)setTimeout(()=>orderNews(o,was),300)}
+    return changed},
   doc(){return JSON.stringify({app:'let-him-cook',version:1,updatedAt:Date.now(),...Object.fromEntries(COLS.map(c=>[c,S[c]])),deleted:TOMB},null,1)},
   async sync(){
     if(!this.on())return;if(this.busy){this.again=true;return}
@@ -612,9 +670,10 @@ const GH={
         throw new Error(p.status===401?'Token rejected':p.status===403||p.status===404?'Token can’t write':'GitHub '+p.status)}
       await this.syncBriefs();
       this.last=Date.now();
-      if(!this.cfg.readme){const r=await this.api('/contents/README.md?ref='+encodeURIComponent(this.cfg.branch||'main'));
-        if(r.status===404)await this.api('/contents/README.md',{method:'PUT',body:JSON.stringify({message:'Describe cook.json',content:b64e(README),branch:this.cfg.branch||'main'})});
-        this.cfg.readme=1;this.save()}
+      if((this.cfg.readme||0)<2){const r=await this.api('/contents/README.md?ref='+encodeURIComponent(this.cfg.branch||'main'));let sha=null,ours=true;
+        if(r.ok){const j=await r.json();sha=j.sha;const t=b64d(j.content||'');ours=t.startsWith('# Cook data')&&!t.includes('## Orders')}
+        if(r.status===404||(r.ok&&ours))await this.api('/contents/README.md',{method:'PUT',body:JSON.stringify({message:'Describe cook.json and orders',content:b64e(README),branch:this.cfg.branch||'main',...(sha?{sha}:{})})});
+        this.cfg.readme=2;this.save()}
     }catch(e){this.err=/fetch|network/i.test(String(e))?'Offline':String(e.message||e).slice(0,24)}
     this.busy=false;this.show();if($('gh-st'))$('gh-st').textContent=this.label();
     if(this.again){this.again=false;this.dirty()}
@@ -801,7 +860,7 @@ function row(i,mode){
   return `<div class="sw" data-sw="${mode}"><div class="under"><span class="a">${mode==='today'?'BURN IT':'DONE'}</span><span class="b">${mode==='today'?'TOMORROW':'DELETE'}</span></div>
   <div class="it${i.done?' done':''}" data-id="${esc(i.id)}" style="--pc:${c}">
     <button class="ck" data-act="done" aria-label="Finish"><i>${svg('<path d="M5 12l5 5L20 7"/>','')}</i></button>
-    <div class="tx">${esc(i.text)}<div class="meta">${p?`<i></i>${esc(p.name)}`:''}${i.kind!=='task'?`<span class="tag">${esc(KINDS[i.kind]||'')}</span>`:''}</div></div>
+    <div class="tx">${esc(i.text)}<div class="meta">${p?`<i></i>${esc(p.name)}`:''}${i.kind!=='task'?`<span class="tag">${esc(KINDS[i.kind]||'')}</span>`:''}${(()=>{const o=i.order&&S.orders.find(x=>x.id===i.order&&live2(x));return o?`<span class="tag" style="background:rgba(63,207,134,.15);color:#7fe0ad">#${esc(o.no)} ${esc(OST[o.status][0].toLowerCase())}</span>`:''})()}</div></div>
     ${shotsOf(i).length?`<span class="thumb" data-view="${esc(shotsOf(i)[0])}"><img data-shot="${esc(shotsOf(i)[0])}" alt="">${shotsOf(i).length>1?`<b>${shotsOf(i).length}</b>`:''}</span>`:''}
     ${mode==='inbox'?`<button class="act" data-act="top" aria-label="Add to today">${svg('<path d="M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-1.8 1-3 2-4 0 1.5.8 2.4 1.6 2.4C11 8 10.5 5.5 12 3z"/>')}</button>`:''}
   </div></div>`;
@@ -916,6 +975,7 @@ function renderPrompt(){
 function render(){
   const n=open().filter(i=>!isToday(i)).length,e=$('inb');e.textContent=n;e.style.display=n?'block':'none';
   ({today:renderToday,inbox:renderInbox,playtest:renderPlaytest,prompt:renderPrompt})[ui.view]();
+  orderBadge();if($('orders').classList.contains('on'))renderOrders();
   SH.hydrate();
   mini();
 }
@@ -957,7 +1017,7 @@ let onClose=null;
 function sheet(html,after,close){$('sheet-body').innerHTML=html;$('sheet').classList.add('on');$('scrim').classList.add('on');onClose=close||null;after?.()}
 function closeSheet(){$('sheet').classList.remove('on');$('scrim').classList.remove('on');onClose?.();onClose=null}
 $('scrim').onclick=closeSheet;
-addEventListener('keydown',e=>{if(e.key==='Escape'){if($('wiz').classList.contains('on'))closeWiz();else if($('focus').classList.contains('on'))hideFocus();else closeSheet()}
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('orders').classList.contains('on')&&!$('sheet').classList.contains('on'))$('orders').classList.remove('on');else if($('wiz').classList.contains('on'))closeWiz();else if($('focus').classList.contains('on'))hideFocus();else closeSheet()}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('.pc.new')){e.preventDefault();openWiz()}});
 
 function shotEd(list){return list.map(id=>`<span class="shot" data-view="${esc(id)}"><img data-shot="${esc(id)}" alt="Screenshot"><button class="x" data-rm="${esc(id)}" aria-label="Remove screenshot">${svg('<path d="M6 6l12 12M18 6L6 18"/>')}</button></span>`).join('')+
@@ -1000,7 +1060,8 @@ function itemSheet(id){
     <div class="lbl">Project</div><div class="chips" id="ed-proj"></div>
     <div class="lbl">Type</div><div class="chips" id="ed-kind"></div>
     <div class="lbl">Screenshots</div><div class="shots" id="ed-shots"></div>
-    <div class="row" style="margin-top:16px"><button class="btn" id="ed-save">Save</button><button class="btn ghost" id="ed-today">${isToday(i)?'Off today':'To today'}</button></div>
+    <button class="btn ghost" id="ed-order" style="margin-top:14px">${i.order&&['queued','cooking','ready'].includes(S.orders.find(o=>o.id===i.order)?.status)?'On order #'+esc(S.orders.find(o=>o.id===i.order).no):'Send order'}</button>
+    <div class="row" style="margin-top:8px"><button class="btn" id="ed-save">Save</button><button class="btn ghost" id="ed-today">${isToday(i)?'Off today':'To today'}</button></div>
     <button class="btn ghost" id="ed-del" style="margin-top:8px;color:#ff8a6a">Delete</button>`,()=>{
     const draw=()=>{chipRow($('ed-proj'),pList(),pr);chipRow($('ed-kind'),Object.entries(KINDS),kd)};draw();
     let shots=shotsOf(i).slice();const drawS=()=>{$('ed-shots').innerHTML=shotEd(shots);SH.hydrate($('ed-shots'))};drawS();
@@ -1011,6 +1072,7 @@ function itemSheet(id){
     $('ed-save').onclick=()=>{put('items',{...i,text:$('ed-text').value.trim()||i.text,project:pr,kind:kd,shots});closeSheet()};
     $('ed-today').onclick=()=>{const on=!isToday(i);if(on&&S.items.filter(isToday).length>=3){toast('Top 3 is full. Cook one first.');return}put('items',{...i,today:on,snooze:null});closeSheet()};
     $('ed-del').onclick=()=>{closeSheet();trash(i.id)};
+    $('ed-order').onclick=()=>{const o=S.orders.find(x=>x.id===i.order&&['queued','cooking','ready'].includes(x.status));closeSheet();if(o)setTimeout(()=>openOrders(o.id),300);else setTimeout(()=>orderSheet(i.project,[i.id]),300)};
   });
 }
 function pickSheet(){
@@ -1161,6 +1223,79 @@ $('wnext').onclick=()=>{
 $('wback').onclick=()=>{if(W.step>0&&W.step<WSTEPS){W.step--;saveW();tick();drawWiz()}};
 $('wx').onclick=()=>{if(W.step===WSTEPS)W.done=true;closeWiz()};
 
+
+/* ---------- orders: tickets for Creation Hub ---------- */
+const OST={queued:['Waiting at your desk','#c9a23a'],cooking:['Cooking','#ff5a36'],ready:['Ready for review','#3fcf86'],served:['Served','#8c7d70'],sentback:['Sent back','#8fd0ff'],cancelled:['Cancelled','#6f6158']};
+const live2=o=>['queued','cooking','ready'].includes(o.status);
+const ticketNo=()=>{const a='ACDEFHJKLMNPRTUVWXY3479';let t;do{t=Array.from({length:4},()=>a[Math.random()*a.length|0]).join('')}while(S.orders.some(o=>o.no===t));return t};
+function orderPrompt(p,items,note,goal){
+  const prev={prProj:ui.prProj,prGoal:ui.prGoal,prSel:ui.prSel};ui.prProj=p.id;ui.prGoal=goal||'fix';ui.prSel=Object.fromEntries(items.map(i=>[i.id,true]));
+  let t=buildPrompt();Object.assign(ui,prev);
+  if(note)t=t.replace('\nE — EXAMINE','\nNote from Nate: '+note+'\n\nE — EXAMINE');
+  return t+'\n\nWork on a new branch only. Never push to main, and follow every rule in the brief.'}
+function orderSheet(pid,ids,goal){
+  const p=proj(pid);if(!p)return;let sel=new Set(ids),rush=false;const its=open().filter(i=>i.project===pid);
+  sheet(`<h3>Send order</h3><p class="mute" style="margin:0 0 12px">A ticket for <b style="color:var(--ink)">${esc(p.name)}</b>. It waits in LHC-database until you choose to cook it at your desk.</p>
+    <div class="lbl">Tasks on this ticket</div><div id="os-items" style="display:grid;gap:6px">${its.map(i=>`<label class="pi"><input type="checkbox" data-o="${esc(i.id)}" ${sel.has(i.id)?'checked':''}><span>${esc(i.text)}${shotsOf(i).length?` <span class="tag">${shotsOf(i).length} shot${shotsOf(i).length>1?'s':''}</span>`:''}</span></label>`).join('')}</div>
+    <div class="lbl"><label for="os-note">Note for the cook</label></div><textarea id="os-note" style="min-height:76px" placeholder="Keep the exterior as is. Test on iPhone width."></textarea>
+    <div style="margin-top:10px"><label class="tog" for="os-rush">Rush (cook this first)<input type="checkbox" id="os-rush"></label></div>
+    <div style="margin-top:14px"><button class="btn" id="os-go">Send order</button></div>
+    <p class="hint">The ticket carries the full brief, your notes and screenshots.</p>`,()=>{
+    $('os-items').onchange=e=>{const c=e.target.closest('[data-o]');if(c){c.checked?sel.add(c.dataset.o):sel.delete(c.dataset.o);tick()}};
+    $('os-rush').onchange=e=>{rush=e.target.checked;tick()};
+    $('os-go').onclick=()=>{if(!sel.size){toast('Pick at least one task');return}
+      const items=its.filter(i=>sel.has(i.id)),note=$('os-note').value.trim(),now=Date.now();
+      const o={id:'o'+uid(),no:ticketNo(),project:pid,items:items.map(i=>i.id),tasks:items.map(i=>i.text),note,rush,prompt:orderPrompt(p,items,note,goal),shots:items.flatMap(shotsOf),status:'queued',round:1,history:[{status:'queued',at:now,by:'phone'}],createdAt:now};
+      put('orders',o,true);items.forEach(i=>put('items',{...i,order:o.id},true));
+      const r=$('os-go').getBoundingClientRect(),d=$('ordbtn').getBoundingClientRect();closeSheet();tick();render();
+      FX.arc(r.left+r.width/2,r.top,d.left+d.width/2,d.top+d.height/2,()=>{FX.burst(d.left+d.width/2,d.top+d.height/2,16,.6);$('ordbtn').classList.remove('bump');void $('ordbtn').offsetWidth;$('ordbtn').classList.add('bump')});
+      toast('Order #'+o.no+' sent to your desk',()=>{del('orders',o.id);items.forEach(i=>{const x=S.items.find(y=>y.id===i.id);if(x){const{order,...rest}=x;put('items',rest,true)}});render()})};
+  });
+}
+function setOrder(o,status,extra={},note){const now=Date.now();put('orders',{...o,...extra,status,history:[...(o.history||[]),{status,at:now,by:'phone',...(note?{note}:{})}]})}
+function renderOrders(){
+  const lanes=[['ready','Ready for review'],['cooking','Cooking'],['queued','Waiting at your desk'],['done','Done']];
+  const sorted=S.orders.slice().sort((a,b)=>(b.rush?1:0)-(a.rush?1:0)||b.updatedAt-a.updatedAt);
+  const html=lanes.map(([k,t])=>{const L=sorted.filter(o=>k==='done'?!live2(o):o.status===k).slice(0,k==='done'?8:99);if(!L.length)return '';
+    return `<div class="olane"><h3><i style="background:${k==='done'?'#6f6158':OST[k][1]}"></i>${t.toUpperCase()} · ${L.length}</h3>${L.map(ticket).join('')}</div>`}).join('');
+  $('olist').innerHTML=html||`<div class="empty" style="margin-top:30px">No orders yet. Open a task and tap <b>Send order</b>, or send one from the Prompt tab.</div>`;
+}
+function ticket(o){const p=proj(o.project),[stT,stC]=OST[o.status]||[o.status,'#888'],r=o.result||{};
+  const back=(o.history||[]).filter(h=>h.status==='sentback'&&h.note).slice(-1)[0];
+  return `<article class="tk${o.status==='served'||o.status==='cancelled'?' served':''}" data-ord="${esc(o.id)}">
+    <div class="h"><span>ORDER <b>#${esc(o.no||'')}</b>${o.round>1?' · round '+o.round:''}</span><span>${new Date(o.createdAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
+    <div class="pj"><i style="background:${esc(p?.color||'#888')}"></i>${esc(p?.name||o.project)}${o.rush?' <span class="rush">RUSH</span>':''}</div>
+    <ol>${(o.tasks||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>
+    ${o.shots?.length?`<div class="shots" style="margin:4px 0 8px">${o.shots.slice(0,4).map(id=>`<span class="shot" data-view="${esc(id)}" style="width:56px;height:56px"><img data-shot="${esc(id)}" alt="Screenshot"></span>`).join('')}</div>`:''}
+    ${o.note?`<div class="note">“${esc(o.note)}”</div>`:''}
+    ${back?`<div class="note">Sent back: ${esc(back.note)}</div>`:''}
+    ${r.summary?`<div class="res"><b>From the desk:</b> ${esc(r.summary)}${r.branch?`<br><b>Branch:</b> ${esc(r.branch)}`:''}${r.tested?`<br><b>Checked:</b> ${r.tested==='run'?'actually run':'read-through only'}${r.checks?' · '+esc(r.checks):''}`:''}${r.notes?`<br>${esc(r.notes)}`:''}</div>`:''}
+    <span class="st" style="background:${stC}">${esc(stT.toUpperCase())}</span>
+    ${o.status==='queued'?`<div class="acts"><button class="lt" data-oa="rush">${o.rush?'Not a rush':'Make it a rush'}</button><button data-oa="cancel">Cancel</button></div>`:''}
+    ${o.status==='ready'?`<div class="acts"><button data-oa="serve">Looks good</button><button class="lt" data-oa="back">Send back</button></div>`:''}
+  </article>`}
+function openOrders(focusId){renderOrders();$('orders').classList.add('on');tick();SH.hydrate($('olist'));if(focusId)setTimeout(()=>document.querySelector(`.tk[data-ord="${focusId}"]`)?.scrollIntoView({block:'center',behavior:'smooth'}),400)}
+$('o-x').onclick=()=>$('orders').classList.remove('on');
+$('ordbtn').onclick=()=>openOrders();
+$('oline').onclick=()=>openOrders();
+$('olist').onclick=e=>{const v=e.target.closest('[data-view]');if(v){viewShot(v.dataset.view);return}
+  const b=e.target.closest('[data-oa]');if(!b)return;const card=b.closest('.tk'),o=S.orders.find(x=>x.id===card.dataset.ord);if(!o)return;tick();const a=b.dataset.oa;
+  if(a==='rush'){put('orders',{...o,rush:!o.rush});renderOrders()}
+  else if(a==='cancel'){setOrder(o,'cancelled');toast('Order #'+o.no+' cancelled',()=>put('orders',o));renderOrders()}
+  else if(a==='serve'){card.classList.add('fly');const r=card.getBoundingClientRect();FX.burst(r.left+r.width/2,r.top+r.height/2,50,1.4);
+    setTimeout(()=>{setOrder(o,'served');const now=Date.now();(o.items||[]).forEach(id=>{const i=S.items.find(x=>x.id===id);if(i&&!i.done)put('items',{...i,done:true,doneAt:now},true)});render();checkLevel();renderOrders();toast('Served. '+(o.items||[]).length+' task'+((o.items||[]).length===1?'':'s')+' cooked.')},700)}
+  else if(a==='back'){sheet(`<h3>Send it back</h3><p class="mute" style="margin:0 0 12px">Say exactly what's wrong, where, and what you expected.</p><textarea id="sb-t" placeholder="The timeline still jumps on iPhone when…"></textarea><div style="margin-top:12px"><button class="btn" id="sb-go">Send back to the queue</button></div>`,()=>{
+    setTimeout(()=>$('sb-t').focus(),350);$('sb-go').onclick=()=>{const t=$('sb-t').value.trim();if(!t){$('sb-t').focus();return}const now=Date.now();
+      put('orders',{...o,status:'queued',round:(o.round||1)+1,history:[...(o.history||[]),{status:'sentback',at:now,by:'phone',note:t},{status:'queued',at:now,by:'phone'}],prompt:o.prompt+'\n\nFEEDBACK ON ROUND '+(o.round||1)+': '+t});closeSheet();toast('Back in the queue as round '+((o.round||1)+1));renderOrders()}})}
+};
+function orderNews(o,was){if(o.status==='ready'){toast('Order #'+o.no+' is ready for review');tick();const d=$('ordbtn').getBoundingClientRect();FX.burst(d.left+d.width/2,d.top+d.height/2,24,.8)}
+  else if(o.status==='cooking'&&was==='queued')toast('Your desk started cooking #'+o.no);
+  if($('orders').classList.contains('on'))renderOrders()}
+function orderBadge(){const L=S.orders.filter(live2),rd=L.filter(o=>o.status==='ready').length,q=L.filter(o=>o.status==='queued').length,ck=L.filter(o=>o.status==='cooking').length;
+  const e=$('ordn');e.textContent=rd||L.length;e.style.display=L.length?'block':'none';e.style.background=rd?'#3fcf86':'var(--acc)';
+  const ln=$('oline');ln.classList.toggle('on',L.length>0);
+  $('oline-t').textContent=[rd&&rd+' ready for review',ck&&ck+' cooking',q&&q+' waiting at your desk'].filter(Boolean).join(' · ')}
+
 /* ---------- focus: a candle that burns down ---------- */
 let focus=null,ftick=null;
 try{focus=JSON.parse(localStorage.getItem(LSF)||'null')}catch(e){}
@@ -1247,7 +1382,7 @@ function prShots(){const its=open().filter(i=>i.project===ui.prProj&&ui.prSel[i.
 $('pr-pt').onchange=()=>{tick();showPrompt(false)};
 $('pr-br').onchange=()=>{tick();showPrompt(false)};
 $('pr-copy').onclick=async()=>{const b=$('pr-copy');try{await navigator.clipboard.writeText(buildPrompt());const r=b.getBoundingClientRect();FX.burst(r.left+r.width/2,r.top+r.height/2,20,.7);tick();b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1600)}catch(e){toast('Copy blocked. Long-press the text instead.')}};
-$('pr-send').onclick=()=>{const o={id:uid(),type:'prompt',project:ui.prProj,goal:ui.prGoal,text:buildPrompt(),items:Object.keys(ui.prSel).filter(k=>ui.prSel[k]),picked:false,createdAt:Date.now()};put('outbox',o,true);tick();
+$('pr-send').onclick=()=>{const ids=open().filter(i=>i.project===ui.prProj&&ui.prSel[i.id]).map(i=>i.id);if(!ids.length){toast('Pick at least one note to order');return}orderSheet(ui.prProj,ids,ui.prGoal);return;const o={id:uid(),type:'prompt',project:ui.prProj,goal:ui.prGoal,text:buildPrompt(),items:Object.keys(ui.prSel).filter(k=>ui.prSel[k]),picked:false,createdAt:Date.now()};put('outbox',o,true);tick();
   const r=$('pr-send').getBoundingClientRect();FX.arc(r.left+r.width/2,r.top,innerWidth-40,40,()=>FX.burst(innerWidth-40,40,16,.6));toast('Sent to your desk',()=>del('outbox',o.id))};
 
 /* ---------- swipe rows ---------- */
